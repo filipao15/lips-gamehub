@@ -1,0 +1,1826 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nexus Hub — Organizador de Jogos & Emuladores</title>
+  <style>
+    :root {
+      --bg-base: #090b10;
+      --bg-surface: #11151f;
+      --bg-card: #161b28;
+      --bg-card-hover: #1e2538;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text-primary: #f3f6fc;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent: #6366f1;
+      --accent-glow: rgba(99, 102, 241, 0.35);
+      --play-green: #10b981;
+      --play-green-hover: #059669;
+      --emu-purple: #8b5cf6;
+      --steam-blue: #38bdf8;
+      --epic-gold: #f59e0b;
+      --danger: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(0, 0, 0, 0.2);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 99px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.28);
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 270px;
+      background: linear-gradient(180deg, #0d1018 0%, #090b10 100%);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      z-index: 20;
+    }
+
+    .brand {
+      padding: 20px 20px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand-logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #6366f1 0%, #a855f7 50%, #ec4899 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      box-shadow: 0 6px 20px rgba(99, 102, 241, 0.4);
+    }
+
+    .brand-text h1 {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      background: linear-gradient(90deg, #fff, #cbd5e1);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand-text p {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .nav-section {
+      padding: 14px 12px 6px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .nav-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-muted);
+      padding: 8px 10px 6px;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-radius: 10px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      font-size: 13.5px;
+      font-weight: 500;
+      margin-bottom: 3px;
+    }
+
+    .nav-item:hover {
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-primary);
+    }
+
+    .nav-item.active {
+      background: linear-gradient(90deg, rgba(99, 102, 241, 0.22), rgba(99, 102, 241, 0.05));
+      color: #fff;
+      border-left: 3px solid var(--accent);
+      font-weight: 600;
+    }
+
+    .nav-item-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .nav-count {
+      font-size: 11px;
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--text-secondary);
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-weight: 600;
+    }
+
+    .nav-item.active .nav-count {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .quick-pinned {
+      margin-top: 6px;
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+    }
+
+    .pinned-row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+
+    .pinned-row:hover {
+      background: rgba(255, 255, 255, 0.06);
+      color: #fff;
+    }
+
+    .pinned-icon {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      object-fit: cover;
+      background: #1e293b;
+      flex-shrink: 0;
+    }
+
+    .pinned-play-btn {
+      margin-left: auto;
+      opacity: 0;
+      background: var(--play-green);
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 3px 7px;
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+
+    .pinned-row:hover .pinned-play-btn {
+      opacity: 1;
+    }
+
+    .sidebar-footer {
+      padding: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .btn-sidebar {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-primary);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.15s;
+    }
+
+    .btn-sidebar:hover {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+
+    .btn-sidebar.primary {
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      border-color: transparent;
+      box-shadow: 0 4px 14px rgba(99, 102, 241, 0.35);
+    }
+
+    .btn-sidebar.primary:hover {
+      filter: brightness(1.1);
+    }
+
+    /* Main Content */
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: radial-gradient(circle at 70% 0%, #171d30 0%, #090b10 65%);
+    }
+
+    /* Top Header */
+    .topbar {
+      height: 68px;
+      padding: 0 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(13, 16, 24, 0.75);
+      backdrop-filter: blur(14px);
+      z-index: 15;
+      flex-shrink: 0;
+    }
+
+    .search-box {
+      position: relative;
+      width: 360px;
+    }
+
+    .search-box input {
+      width: 100%;
+      padding: 10px 14px 10px 38px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: rgba(0, 0, 0, 0.35);
+      color: var(--text-primary);
+      font-size: 13.5px;
+      outline: none;
+      transition: all 0.2s;
+    }
+
+    .search-box input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+      background: rgba(0, 0, 0, 0.55);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    .topbar-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .select-ctrl {
+      padding: 8px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: #131824;
+      color: var(--text-primary);
+      font-size: 12.5px;
+      font-weight: 500;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .view-toggle {
+      display: flex;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 3px;
+    }
+
+    .view-btn {
+      padding: 5px 10px;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .view-btn.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    /* Scrollable content area */
+    .content-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px 28px 48px;
+    }
+
+    /* Hero Spotlight Banner */
+    .spotlight {
+      position: relative;
+      border-radius: 18px;
+      overflow: hidden;
+      min-height: 250px;
+      margin-bottom: 26px;
+      border: 1px solid var(--border-strong);
+      display: flex;
+      align-items: flex-end;
+      background: #121723;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+    }
+
+    .spotlight-bg {
+      position: absolute;
+      inset: 0;
+      background-size: cover;
+      background-position: center;
+      filter: brightness(0.45) saturate(1.2);
+      transition: all 0.4s ease;
+    }
+
+    .spotlight-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, rgba(9, 11, 16, 0.96) 0%, rgba(9, 11, 16, 0.8) 45%, rgba(9, 11, 16, 0.25) 100%),
+                  linear-gradient(0deg, rgba(9, 11, 16, 0.95) 0%, transparent 65%);
+    }
+
+    .spotlight-body {
+      position: relative;
+      z-index: 2;
+      padding: 26px 28px;
+      width: 100%;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .spotlight-left {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      max-width: 72%;
+    }
+
+    .spotlight-poster {
+      width: 112px;
+      height: 156px;
+      border-radius: 12px;
+      object-fit: cover;
+      border: 2px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.65);
+      background: #1e293b;
+      flex-shrink: 0;
+    }
+
+    .spotlight-poster.icon-mode {
+      object-fit: contain;
+      padding: 18px;
+      background: radial-gradient(circle at 50% 30%, #2a344d, #111520);
+    }
+
+    .spotlight-badges {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      padding: 4px 10px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+    }
+
+    .pill.emulator { background: rgba(139, 92, 246, 0.35); border: 1px solid rgba(139, 92, 246, 0.6); color: #ddd6fe; }
+    .pill.steam { background: rgba(56, 189, 248, 0.25); border: 1px solid rgba(56, 189, 248, 0.5); color: #bae6fd; }
+    .pill.epic { background: rgba(245, 158, 11, 0.25); border: 1px solid rgba(245, 158, 11, 0.5); color: #fde68a; }
+    .pill.featured { background: rgba(236, 72, 153, 0.25); border: 1px solid rgba(236, 72, 153, 0.55); color: #fbcfe8; }
+
+    .spotlight-title {
+      font-size: 28px;
+      font-weight: 800;
+      line-height: 1.15;
+      margin-bottom: 8px;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+    }
+
+    .spotlight-meta {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .spotlight-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn-launch-big {
+      padding: 12px 26px;
+      border-radius: 11px;
+      border: none;
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      color: #fff;
+      font-size: 14.5px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 8px 22px rgba(16, 185, 129, 0.4);
+      transition: all 0.18s ease;
+    }
+
+    .btn-launch-big:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 26px rgba(16, 185, 129, 0.55);
+      filter: brightness(1.08);
+    }
+
+    .btn-secondary {
+      padding: 11px 15px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-primary);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      transition: all 0.15s;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    .btn-secondary.fav-active {
+      color: #f43f5e;
+      border-color: rgba(244, 63, 94, 0.5);
+      background: rgba(244, 63, 94, 0.15);
+    }
+
+    /* Quick Dock for the 6 Featured Shortcuts */
+    .featured-dock {
+      margin-bottom: 28px;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .section-title {
+      font-size: 17px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .section-subtitle {
+      font-size: 12px;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .dock-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+      gap: 14px;
+    }
+
+    .dock-card {
+      background: linear-gradient(145deg, rgba(30, 37, 56, 0.85), rgba(18, 23, 35, 0.95));
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .dock-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--accent);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+      background: linear-gradient(145deg, rgba(38, 47, 72, 0.95), rgba(22, 28, 44, 0.98));
+    }
+
+    .dock-icon-wrap {
+      width: 52px;
+      height: 52px;
+      border-radius: 12px;
+      background: rgba(0, 0, 0, 0.4);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+
+    .dock-icon-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .dock-icon-wrap img.icon-fit {
+      width: 36px;
+      height: 36px;
+      object-fit: contain;
+    }
+
+    .dock-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .dock-title {
+      font-size: 14px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 3px;
+    }
+
+    .dock-sub {
+      font-size: 11px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .dock-play {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      border: none;
+      background: var(--play-green);
+      color: #fff;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.35);
+      transition: transform 0.15s;
+    }
+
+    .dock-play:hover {
+      transform: scale(1.1);
+      background: var(--play-green-hover);
+    }
+
+    /* Filter Chips */
+    .filter-chips {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .chip {
+      padding: 6px 13px;
+      border-radius: 99px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .chip:hover {
+      background: rgba(255, 255, 255, 0.09);
+      color: #fff;
+    }
+
+    .chip.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      box-shadow: 0 4px 12px var(--accent-glow);
+    }
+
+    /* Library Grid */
+    .library-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 18px;
+    }
+
+    .library-grid.compact {
+      grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+      gap: 13px;
+    }
+
+    .game-card {
+      background: var(--bg-card);
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      cursor: pointer;
+      transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .game-card:hover {
+      transform: translateY(-6px);
+      border-color: rgba(255, 255, 255, 0.28);
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.55);
+    }
+
+    .game-card.selected {
+      outline: 2px solid var(--accent);
+      border-color: var(--accent);
+    }
+
+    .card-art {
+      aspect-ratio: 2 / 3;
+      width: 100%;
+      position: relative;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 25%, #26314a 0%, #0f131d 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .card-art img.poster-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.35s ease;
+    }
+
+    .game-card:hover .card-art img.poster-img {
+      transform: scale(1.06);
+    }
+
+    /* Stylized Icon Card when item only has an icon (.exe / .ico) */
+    .stylized-icon-art {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      text-align: center;
+      position: relative;
+    }
+
+    .stylized-icon-art .icon-halo {
+      width: 78px;
+      height: 78px;
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+      margin-bottom: 12px;
+      transition: transform 0.25s ease;
+    }
+
+    .game-card:hover .stylized-icon-art .icon-halo {
+      transform: scale(1.08);
+    }
+
+    .stylized-icon-art .icon-halo img {
+      width: 52px;
+      height: 52px;
+      object-fit: contain;
+    }
+
+    .stylized-icon-art .fallback-letter {
+      font-size: 30px;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .stylized-icon-art .art-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #e2e8f0;
+      line-height: 1.3;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .card-badge-top {
+      position: absolute;
+      top: 9px;
+      left: 9px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      background: rgba(9, 11, 16, 0.82);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #e2e8f0;
+      z-index: 3;
+    }
+
+    .card-badge-top.emulator {
+      background: rgba(109, 40, 217, 0.88);
+      color: #f3e8ff;
+    }
+
+    .card-badge-top.steam {
+      background: rgba(15, 23, 42, 0.88);
+      color: #38bdf8;
+    }
+
+    .card-badge-top.epic {
+      background: rgba(24, 24, 27, 0.9);
+      color: #fbbf24;
+    }
+
+    .card-fav-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(9, 11, 16, 0.72);
+      color: rgba(255, 255, 255, 0.65);
+      cursor: pointer;
+      z-index: 4;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      transition: all 0.15s;
+    }
+
+    .card-fav-btn:hover, .card-fav-btn.active {
+      color: #f43f5e;
+      background: rgba(9, 11, 16, 0.92);
+      transform: scale(1.1);
+    }
+
+    .card-hover-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(0deg, rgba(9, 11, 16, 0.95) 0%, rgba(9, 11, 16, 0.35) 60%, transparent 100%);
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 14px;
+      z-index: 3;
+    }
+
+    .game-card:hover .card-hover-overlay {
+      opacity: 1;
+    }
+
+    .btn-card-play {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 9px;
+      border: none;
+      background: var(--play-green);
+      color: #fff;
+      font-weight: 800;
+      font-size: 12.5px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: 0 6px 16px rgba(16, 185, 129, 0.45);
+    }
+
+    .btn-card-play:hover {
+      background: var(--play-green-hover);
+    }
+
+    .card-footer {
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      background: var(--bg-card);
+    }
+
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--text-primary);
+    }
+
+    .card-subtitle {
+      font-size: 11px;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* List View */
+    .library-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .list-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 10px 16px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .list-row:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--border-strong);
+    }
+
+    .list-row img {
+      width: 42px;
+      height: 42px;
+      border-radius: 8px;
+      object-fit: cover;
+      background: #0f172a;
+    }
+
+    .list-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .list-title {
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .list-meta {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 540px;
+      max-width: 94vw;
+      background: #131824;
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+    }
+
+    .modal h2 {
+      font-size: 18px;
+      margin-bottom: 16px;
+    }
+
+    .form-group {
+      margin-bottom: 13px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 5px;
+    }
+
+    .form-row {
+      display: flex;
+      gap: 10px;
+    }
+
+    .form-input {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: #0b0e16;
+      color: var(--text-primary);
+      font-size: 13px;
+      outline: none;
+    }
+
+    .form-input:focus {
+      border-color: var(--accent);
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 20px;
+    }
+
+    /* Toast */
+    .toast-container {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      z-index: 200;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .toast {
+      padding: 12px 18px;
+      border-radius: 11px;
+      background: #1e293b;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      animation: slideIn 0.2s ease;
+    }
+
+    @keyframes slideIn {
+      from { transform: translateY(15px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-logo">🎮</div>
+      <div class="brand-text">
+        <h1>NEXUS HUB</h1>
+        <p>Jogos, Emuladores, Steam & Epic</p>
+      </div>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-label">Biblioteca</div>
+      <div class="nav-item active" data-filter="all" onclick="setNavFilter('all')">
+        <div class="nav-item-left"><span>📚</span> <span>Todos os Itens</span></div>
+        <span class="nav-count" id="count-all">0</span>
+      </div>
+      <div class="nav-item" data-filter="featured" onclick="setNavFilter('featured')">
+        <div class="nav-item-left"><span>🌟</span> <span>Destaques & Principais</span></div>
+        <span class="nav-count" id="count-featured">0</span>
+      </div>
+      <div class="nav-item" data-filter="emulator" onclick="setNavFilter('emulator')">
+        <div class="nav-item-left"><span>🕹️</span> <span>Emuladores</span></div>
+        <span class="nav-count" id="count-emulator">0</span>
+      </div>
+      <div class="nav-item" data-filter="steam" onclick="setNavFilter('steam')">
+        <div class="nav-item-left"><span>🔵</span> <span>Steam</span></div>
+        <span class="nav-count" id="count-steam">0</span>
+      </div>
+      <div class="nav-item" data-filter="epic" onclick="setNavFilter('epic')">
+        <div class="nav-item-left"><span>⚡</span> <span>Epic Games</span></div>
+        <span class="nav-count" id="count-epic">0</span>
+      </div>
+      <div class="nav-item" data-filter="local" onclick="setNavFilter('local')">
+        <div class="nav-item-left"><span>💻</span> <span>Jogos PC / Locais</span></div>
+        <span class="nav-count" id="count-local">0</span>
+      </div>
+      <div class="nav-item" data-filter="favorites" onclick="setNavFilter('favorites')">
+        <div class="nav-item-left"><span>❤️</span> <span>Favoritos</span></div>
+        <span class="nav-count" id="count-favorites">0</span>
+      </div>
+      <div class="nav-item" data-filter="recent" onclick="setNavFilter('recent')">
+        <div class="nav-item-left"><span>🕒</span> <span>Jogados Recentemente</span></div>
+        <span class="nav-count" id="count-recent">0</span>
+      </div>
+
+      <div class="quick-pinned">
+        <div class="nav-label">Acesso Rápido (Seus Atalhos)</div>
+        <div id="sidebar-pinned-list"></div>
+      </div>
+    </div>
+
+    <div class="sidebar-footer">
+      <button class="btn-sidebar primary" onclick="openItemModal()">
+        <span>➕</span> Adicionar Jogo / Emulador
+      </button>
+      <button class="btn-sidebar" onclick="rescanLibrary()" id="btn-rescan">
+        <span>🔄</span> Sincronizar Steam, Epic & PC
+      </button>
+      <button class="btn-sidebar" onclick="createDesktopShortcut()">
+        <span>📌</span> Criar Atalho no Desktop
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main">
+    <header class="topbar">
+      <div class="search-box">
+        <span class="search-icon">🔍</span>
+        <input
+          type="text"
+          id="search-input"
+          placeholder="Buscar jogos, emuladores, Switch 2, PS5, Steam, Epic... (Ctrl+K)"
+          oninput="renderLibrary()"
+        />
+      </div>
+
+      <div class="topbar-controls">
+        <select class="select-ctrl" id="sort-select" onchange="renderLibrary()">
+          <option value="featured">Ordenar: Destaques Primeiro</option>
+          <option value="alpha">Ordenar: Nome (A-Z)</option>
+          <option value="recent">Ordenar: Jogados Recentemente</option>
+          <option value="most_played">Ordenar: Mais Jogados</option>
+          <option value="size">Ordenar: Tamanho em Disco</option>
+        </select>
+
+        <div class="view-toggle">
+          <button class="view-btn active" id="view-grid" onclick="setViewMode('grid')">Grade</button>
+          <button class="view-btn" id="view-compact" onclick="setViewMode('compact')">Compacto</button>
+          <button class="view-btn" id="view-list" onclick="setViewMode('list')">Lista</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="content-scroll">
+      <!-- Spotlight Banner -->
+      <section class="spotlight" id="spotlight-section">
+        <div class="spotlight-bg" id="spotlight-bg"></div>
+        <div class="spotlight-overlay"></div>
+        <div class="spotlight-body" id="spotlight-body"></div>
+      </section>
+
+      <!-- Quick Dock for Featured 6 Items -->
+      <section class="featured-dock" id="featured-dock-section">
+        <div class="section-header">
+          <div class="section-title">
+            <span>⚡</span> Seus Jogos & Emuladores Principais
+          </div>
+          <span class="section-subtitle">Clique para selecionar ou no botão verde para iniciar direto</span>
+        </div>
+        <div class="dock-grid" id="featured-dock-grid"></div>
+      </section>
+
+      <!-- Filter Chips -->
+      <div class="filter-chips" id="platform-chips">
+        <button class="chip active" data-chip="all" onclick="setChipFilter('all')">Todos</button>
+        <button class="chip" data-chip="game" onclick="setChipFilter('game')">🎮 Apenas Jogos</button>
+        <button class="chip" data-chip="emulator" onclick="setChipFilter('emulator')">🕹️ Apenas Emuladores</button>
+        <button class="chip" data-chip="switch" onclick="setChipFilter('switch')">🔴 Switch / Switch 2</button>
+        <button class="chip" data-chip="ps5" onclick="setChipFilter('ps5')">🔵 PS5 / AstroBot</button>
+        <button class="chip" data-chip="recomp" onclick="setChipFilter('recomp')">🟣 N64 / Recomp</button>
+        <button class="chip" data-chip="steam" onclick="setChipFilter('steam')">Steam</button>
+        <button class="chip" data-chip="epic" onclick="setChipFilter('epic')">Epic Games</button>
+      </div>
+
+      <!-- Library Header -->
+      <div class="section-header">
+        <div class="section-title" id="current-section-title">📚 Biblioteca Completa</div>
+        <div class="section-subtitle" id="current-section-count">0 itens encontrados</div>
+      </div>
+
+      <!-- Library Container -->
+      <div id="library-container" class="library-grid"></div>
+    </div>
+  </main>
+
+  <!-- Add / Edit Modal -->
+  <div class="modal-backdrop" id="item-modal">
+    <div class="modal">
+      <h2 id="modal-title">Adicionar Jogo ou Emulador</h2>
+      <input type="hidden" id="form-id" />
+
+      <div class="form-group">
+        <label>Arquivo Executável (.exe) ou Atalho (.lnk / .url)</label>
+        <div class="form-row">
+          <input type="text" class="form-input" id="form-target" placeholder="C:\Caminho\Para\Jogo_ou_Emulador.exe" />
+          <button class="btn-secondary" type="button" onclick="browseFile('exe')">📂 Procurar...</button>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group" style="flex: 1">
+          <label>Nome de Exibição</label>
+          <input type="text" class="form-input" id="form-title" placeholder="Ex: Mario Kart World / Lichii Switch 2" />
+        </div>
+        <div class="form-group" style="width: 170px">
+          <label>Tipo</label>
+          <select class="form-input" id="form-type">
+            <option value="game">🎮 Jogo</option>
+            <option value="emulator">🕹️ Emulador</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group" style="flex: 1">
+          <label>Plataforma / Sistema</label>
+          <input type="text" class="form-input" id="form-platform" placeholder="Ex: Switch 2, PS5, Steam, Epic Games..." />
+        </div>
+        <div class="form-group" style="flex: 1">
+          <label>Etiqueta (Badge)</label>
+          <input type="text" class="form-input" id="form-badge" placeholder="Ex: Emulador Switch 2" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Argumentos de Inicialização (Opcional — ex: caminho da ROM)</label>
+        <input type="text" class="form-input" id="form-args" placeholder="Ex: --fullscreen &quot;C:\ROMs\jogo.nsp&quot;" />
+      </div>
+
+      <div class="form-group">
+        <label>Imagem de Capa Personalizada (Opcional — .png / .jpg / .webp)</label>
+        <div class="form-row">
+          <input type="text" class="form-input" id="form-cover" placeholder="Deixe em branco para usar capa/ícone automático" />
+          <button class="btn-secondary" type="button" onclick="browseFile('image')">🖼️ Capa...</button>
+        </div>
+      </div>
+
+      <div class="form-row" style="margin-top: 8px; gap: 20px">
+        <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:13px">
+          <input type="checkbox" id="form-featured" /> Fixar nos Destaques Principais
+        </label>
+        <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:13px">
+          <input type="checkbox" id="form-favorite" /> Marcar como Favorito ❤️
+        </label>
+      </div>
+
+      <div class="modal-actions">
+        <div>
+          <button class="btn-secondary" id="btn-delete-item" style="color:#f87171; border-color:rgba(248,113,113,0.3); display:none" onclick="deleteCurrentItem()">
+            🗑️ Remover
+          </button>
+        </div>
+        <div style="display:flex; gap:10px">
+          <button class="btn-secondary" onclick="closeItemModal()">Cancelar</button>
+          <button class="btn-sidebar primary" style="width:auto; padding:10px 22px" onclick="saveModalItem()">💾 Salvar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toasts -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <script>
+    let library = [];
+    let currentNavFilter = 'all';
+    let currentChipFilter = 'all';
+    let currentViewMode = 'grid';
+    let selectedItemId = null;
+
+    function showToast(msg, icon = '✨') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      el.className = 'toast';
+      el.innerHTML = `<span>${icon}</span> <span>${msg}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s';
+        setTimeout(() => el.remove(), 250);
+      }, 3200);
+    }
+
+    async function loadLibrary(rescan = false) {
+      try {
+        const res = await fetch(`/api/library?rescan=${rescan ? '1' : '0'}`);
+        const data = await res.json();
+        if (data.ok) {
+          library = data.items || [];
+          if (!selectedItemId && library.length > 0) {
+            const firstFeatured = library.find(x => x.featured) || library[0];
+            selectedItemId = firstFeatured.id;
+          }
+          updateCounts();
+          renderPinnedSidebar();
+          renderFeaturedDock();
+          renderSpotlight();
+          renderLibrary();
+        }
+      } catch (err) {
+        showToast('Erro ao carregar biblioteca', '⚠️');
+      }
+    }
+
+    async function rescanLibrary() {
+      const btn = document.getElementById('btn-rescan');
+      const oldText = btn.innerHTML;
+      btn.innerHTML = '<span>⏳</span> Escaneando PC, Steam & Epic...';
+      btn.disabled = true;
+      await loadLibrary(true);
+      btn.innerHTML = oldText;
+      btn.disabled = false;
+      showToast('Biblioteca sincronizada com sucesso!', '✅');
+    }
+
+    function updateCounts() {
+      document.getElementById('count-all').textContent = library.length;
+      document.getElementById('count-featured').textContent = library.filter(x => x.featured).length;
+      document.getElementById('count-emulator').textContent = library.filter(x => x.type === 'emulator').length;
+      document.getElementById('count-steam').textContent = library.filter(x => x.source === 'steam').length;
+      document.getElementById('count-epic').textContent = library.filter(x => x.source === 'epic').length;
+      document.getElementById('count-local').textContent = library.filter(x => x.source === 'local' || x.source === 'ubisoft').length;
+      document.getElementById('count-favorites').textContent = library.filter(x => x.favorite).length;
+      document.getElementById('count-recent').textContent = library.filter(x => x.last_played).length;
+    }
+
+    function renderPinnedSidebar() {
+      const container = document.getElementById('sidebar-pinned-list');
+      const featured = library.filter(x => x.featured);
+      container.innerHTML = featured.map(item => {
+        const iconSrc = item.icon || item.cover || '';
+        return `
+          <div class="pinned-row" onclick="selectItem('${item.id}')">
+            ${iconSrc ? `<img class="pinned-icon" src="${iconSrc}" onerror="this.style.display='none'" />` : `<div class="pinned-icon" style="display:flex;align-items:center;justify-content:center;font-size:12px">${item.type === 'emulator' ? '🕹️' : '🎮'}</div>`}
+            <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(item.title)}</span>
+            <button class="pinned-play-btn" onclick="event.stopPropagation(); launchItem('${item.id}')">▶ Jogar</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderFeaturedDock() {
+      const dockSection = document.getElementById('featured-dock-section');
+      const dockGrid = document.getElementById('featured-dock-grid');
+      const featured = library.filter(x => x.featured);
+      if (featured.length === 0 || (currentNavFilter !== 'all' && currentNavFilter !== 'featured')) {
+        dockSection.style.display = 'none';
+        return;
+      }
+      dockSection.style.display = 'block';
+      dockGrid.innerHTML = featured.map(item => {
+        const imgUrl = item.cover || item.icon || '';
+        const isIconOnly = imgUrl.startsWith('/api/icon/');
+        return `
+          <div class="dock-card" onclick="selectItem('${item.id}')" ondblclick="launchItem('${item.id}')">
+            <div class="dock-icon-wrap" style="background: radial-gradient(circle, ${item.accent || '#3b82f6'}33, rgba(0,0,0,0.5))">
+              ${imgUrl
+                ? `<img src="${imgUrl}" class="${isIconOnly ? 'icon-fit' : ''}" onerror="this.style.display='none'" />`
+                : `<span style="font-size:22px">${item.type === 'emulator' ? '🕹️' : '🎮'}</span>`
+              }
+            </div>
+            <div class="dock-info">
+              <div class="dock-title">${escapeHtml(item.title)}</div>
+              <div class="dock-sub">${escapeHtml(item.platform || item.badge || '')}</div>
+            </div>
+            <button class="dock-play" title="Iniciar ${escapeHtml(item.title)}" onclick="event.stopPropagation(); launchItem('${item.id}')">
+              ▶
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function selectItem(id) {
+      selectedItemId = id;
+      renderSpotlight();
+      document.querySelectorAll('.game-card').forEach(el => {
+        el.classList.toggle('selected', el.dataset.id === id);
+      });
+    }
+
+    function renderSpotlight() {
+      const item = library.find(x => x.id === selectedItemId) || library[0];
+      const section = document.getElementById('spotlight-section');
+      if (!item) {
+        section.style.display = 'none';
+        return;
+      }
+      section.style.display = 'flex';
+      const bg = document.getElementById('spotlight-bg');
+      const body = document.getElementById('spotlight-body');
+
+      const heroImg = item.hero || item.header || item.cover || '';
+      if (heroImg && !heroImg.startsWith('/api/icon/')) {
+        bg.style.backgroundImage = `url('${heroImg}')`;
+      } else {
+        bg.style.backgroundImage = `radial-gradient(circle at 75% 30%, ${item.accent || '#6366f1'}66 0%, #090b10 75%)`;
+      }
+
+      const posterUrl = item.cover || item.icon || '';
+      const isIconPoster = !posterUrl || posterUrl.startsWith('/api/icon/');
+      const pillClass = item.type === 'emulator' ? 'emulator' : (item.source === 'steam' ? 'steam' : (item.source === 'epic' ? 'epic' : ''));
+      const sizeText = item.size_bytes > 0 ? `📦 ${(item.size_bytes / (1024**3)).toFixed(1)} GB` : '';
+      const playedText = item.play_count > 0 ? `🔥 Iniciado ${item.play_count}x` : '✨ Pronto para iniciar';
+      const pathDisplay = item.exe_path || item.launch_target || '';
+
+      body.innerHTML = `
+        <div class="spotlight-left">
+          ${posterUrl
+            ? `<img class="spotlight-poster ${isIconPoster ? 'icon-mode' : ''}" src="${posterUrl}" onerror="this.style.display='none'" />`
+            : `<div class="spotlight-poster icon-mode" style="display:flex;align-items:center;justify-content:center;font-size:42px">${item.type === 'emulator' ? '🕹️' : '🎮'}</div>`
+          }
+          <div>
+            <div class="spotlight-badges">
+              <span class="pill ${pillClass}">${escapeHtml(item.type === 'emulator' ? '🕹️ Emulador' : '🎮 Jogo')}</span>
+              <span class="pill">${escapeHtml(item.platform || item.badge || 'PC')}</span>
+              ${item.featured ? '<span class="pill featured">⭐ Destaque</span>' : ''}
+            </div>
+            <div class="spotlight-title">${escapeHtml(item.title)}</div>
+            <div class="spotlight-meta">
+              <span>${playedText}</span>
+              ${sizeText ? `<span>${sizeText}</span>` : ''}
+              ${pathDisplay ? `<span style="opacity:0.75;max-width:460px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escapeHtml(pathDisplay)}">📁 ${escapeHtml(pathDisplay)}</span>` : ''}
+            </div>
+            <div class="spotlight-actions">
+              <button class="btn-launch-big" onclick="launchItem('${item.id}')">
+                <span>▶</span> ${item.type === 'emulator' ? 'ABRIR EMULADOR' : 'JOGAR AGORA'}
+              </button>
+              <button class="btn-secondary ${item.favorite ? 'fav-active' : ''}" onclick="toggleFavorite('${item.id}')">
+                ${item.favorite ? '❤️ Favorito' : '🤍 Favoritar'}
+              </button>
+              <button class="btn-secondary" onclick="openFolder('${item.id}')">
+                📂 Abrir Pasta
+              </button>
+              <button class="btn-secondary" onclick="openItemModal('${item.id}')">
+                ✏️ Editar / Capa
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function setNavFilter(filter) {
+      currentNavFilter = filter;
+      document.querySelectorAll('.nav-item').forEach(el => {
+        el.classList.toggle('active', el.dataset.filter === filter);
+      });
+      const titles = {
+        all: '📚 Biblioteca Completa',
+        featured: '🌟 Seus Jogos & Emuladores em Destaque',
+        emulator: '🕹️ Todos os Emuladores & Launchers',
+        steam: '🔵 Biblioteca Steam',
+        epic: '⚡ Biblioteca Epic Games',
+        local: '💻 Jogos PC & Atalhos Locais',
+        favorites: '❤️ Seus Favoritos',
+        recent: '🕒 Jogados Recentemente'
+      };
+      document.getElementById('current-section-title').textContent = titles[filter] || '📚 Biblioteca';
+      renderFeaturedDock();
+      renderLibrary();
+    }
+
+    function setChipFilter(chip) {
+      currentChipFilter = chip;
+      document.querySelectorAll('.chip').forEach(el => {
+        el.classList.toggle('active', el.dataset.chip === chip);
+      });
+      renderLibrary();
+    }
+
+    function setViewMode(mode) {
+      currentViewMode = mode;
+      document.getElementById('view-grid').classList.toggle('active', mode === 'grid');
+      document.getElementById('view-compact').classList.toggle('active', mode === 'compact');
+      document.getElementById('view-list').classList.toggle('active', mode === 'list');
+      renderLibrary();
+    }
+
+    function getFilteredItems() {
+      const q = (document.getElementById('search-input').value || '').trim().toLowerCase();
+      const sortBy = document.getElementById('sort-select').value;
+
+      let items = library.filter(item => {
+        if (currentNavFilter === 'featured' && !item.featured) return false;
+        if (currentNavFilter === 'emulator' && item.type !== 'emulator') return false;
+        if (currentNavFilter === 'steam' && item.source !== 'steam') return false;
+        if (currentNavFilter === 'epic' && item.source !== 'epic') return false;
+        if (currentNavFilter === 'local' && item.source !== 'local' && item.source !== 'ubisoft') return false;
+        if (currentNavFilter === 'favorites' && !item.favorite) return false;
+        if (currentNavFilter === 'recent' && !item.last_played) return false;
+
+        if (currentChipFilter === 'game' && item.type !== 'game') return false;
+        if (currentChipFilter === 'emulator' && item.type !== 'emulator') return false;
+        if (currentChipFilter === 'steam' && item.source !== 'steam') return false;
+        if (currentChipFilter === 'epic' && item.source !== 'epic') return false;
+        if (currentChipFilter === 'switch') {
+          const hay = `${item.title} ${item.platform} ${item.badge}`.toLowerCase();
+          if (!hay.includes('switch') && !hay.includes('ryujinx') && !hay.includes('lichii') && !hay.includes('mario') && !hay.includes('donkey')) return false;
+        }
+        if (currentChipFilter === 'ps5') {
+          const hay = `${item.title} ${item.platform} ${item.badge}`.toLowerCase();
+          if (!hay.includes('ps5') && !hay.includes('astro') && !hay.includes('kyty')) return false;
+        }
+        if (currentChipFilter === 'recomp') {
+          const hay = `${item.title} ${item.platform} ${item.badge}`.toLowerCase();
+          if (!hay.includes('recomp') && !hay.includes('hookshot') && !hay.includes('zelda') && !hay.includes('mario kart')) return false;
+        }
+
+        if (q) {
+          const hay = `${item.title} ${item.platform} ${item.badge} ${item.source} ${item.category}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      items.sort((a, b) => {
+        if (sortBy === 'alpha') return a.title.localeCompare(b.title);
+        if (sortBy === 'recent') return (b.last_played || 0) - (a.last_played || 0);
+        if (sortBy === 'most_played') return (b.play_count || 0) - (a.play_count || 0);
+        if (sortBy === 'size') return (b.size_bytes || 0) - (a.size_bytes || 0);
+        // Default: featured first, then favorite, then alpha
+        if (Boolean(a.featured) !== Boolean(b.featured)) return a.featured ? -1 : 1;
+        if (Boolean(a.favorite) !== Boolean(b.favorite)) return a.favorite ? -1 : 1;
+        return a.title.localeCompare(b.title);
+      });
+
+      return items;
+    }
+
+    function renderLibrary() {
+      const container = document.getElementById('library-container');
+      const items = getFilteredItems();
+      document.getElementById('current-section-count').textContent = `${items.length} ${items.length === 1 ? 'item encontrado' : 'itens encontrados'}`;
+
+      if (items.length === 0) {
+        container.className = '';
+        container.innerHTML = `
+          <div style="text-align:center; padding:60px 20px; color:var(--text-secondary); background:rgba(255,255,255,0.02); border-radius:16px; border:1px dashed var(--border-strong)">
+            <div style="font-size:38px; margin-bottom:10px">🎮</div>
+            <div style="font-size:16px; font-weight:700; color:#fff; margin-bottom:6px">Nenhum jogo ou emulador encontrado neste filtro</div>
+            <div style="font-size:13px">Tente limpar a busca ou clique em "Adicionar Jogo / Emulador".</div>
+          </div>
+        `;
+        return;
+      }
+
+      if (currentViewMode === 'list') {
+        container.className = 'library-list';
+        container.innerHTML = items.map(item => {
+          const img = item.icon || item.cover || '';
+          return `
+            <div class="list-row" onclick="selectItem('${item.id}')" ondblclick="launchItem('${item.id}')">
+              ${img ? `<img src="${img}" onerror="this.style.display='none'" />` : `<div style="width:42px;height:42px;border-radius:8px;background:#1e293b;display:flex;align-items:center;justify-content:center">${item.type === 'emulator' ? '🕹️' : '🎮'}</div>`}
+              <div class="list-info">
+                <div class="list-title">${escapeHtml(item.title)}</div>
+                <div class="list-meta">${escapeHtml(item.platform || '')} • ${escapeHtml(item.exe_path || item.launch_target || '')}</div>
+              </div>
+              <button class="btn-secondary" onclick="event.stopPropagation(); openFolder('${item.id}')">📂 Pasta</button>
+              <button class="btn-card-play" style="width:auto; padding:8px 18px" onclick="event.stopPropagation(); launchItem('${item.id}')">
+                ▶ ${item.type === 'emulator' ? 'Abrir' : 'Jogar'}
+              </button>
+            </div>
+          `;
+        }).join('');
+        return;
+      }
+
+      container.className = `library-grid ${currentViewMode === 'compact' ? 'compact' : ''}`;
+      container.innerHTML = items.map(item => {
+        const cover = item.cover || '';
+        const isIconOnly = !cover || cover.startsWith('/api/icon/');
+        const badgeClass = item.type === 'emulator' ? 'emulator' : (item.source === 'steam' ? 'steam' : (item.source === 'epic' ? 'epic' : ''));
+        const initial = (item.title || '?')[0].toUpperCase();
+
+        return `
+          <div class="game-card ${item.id === selectedItemId ? 'selected' : ''}" data-id="${item.id}" onclick="selectItem('${item.id}')" ondblclick="launchItem('${item.id}')">
+            <div class="card-art">
+              <span class="card-badge-top ${badgeClass}">${escapeHtml(item.badge || item.platform || 'PC')}</span>
+              <button class="card-fav-btn ${item.favorite ? 'active' : ''}" onclick="event.stopPropagation(); toggleFavorite('${item.id}')" title="Favoritar">
+                ${item.favorite ? '❤️' : '🤍'}
+              </button>
+
+              ${!isIconOnly
+                ? `<img class="poster-img" src="${cover}" loading="lazy" onerror="this.parentElement.innerHTML = renderFallbackArt('${escapeAttr(item.title)}', '${escapeAttr(item.icon || '')}', '${escapeAttr(item.accent || '#3b82f6')}')" />`
+                : `
+                  <div class="stylized-icon-art" style="background: radial-gradient(circle at 50% 25%, ${item.accent || '#6366f1'}44 0%, #0f131d 85%)">
+                    <div class="icon-halo">
+                      ${cover
+                        ? `<img src="${cover}" onerror="this.outerHTML='<span class=fallback-letter>${initial}</span>'" />`
+                        : `<span class="fallback-letter">${initial}</span>`
+                      }
+                    </div>
+                    <div class="art-title">${escapeHtml(item.title)}</div>
+                  </div>
+                `
+              }
+
+              <div class="card-hover-overlay">
+                <button class="btn-card-play" onclick="event.stopPropagation(); launchItem('${item.id}')">
+                  <span>▶</span> ${item.type === 'emulator' ? 'ABRIR' : 'JOGAR'}
+                </button>
+              </div>
+            </div>
+            <div class="card-footer">
+              <div class="card-title" title="${escapeHtml(item.title)}">${escapeHtml(item.title)}</div>
+              <div class="card-subtitle">
+                <span>${escapeHtml(item.platform || 'PC')}</span>
+                <span>${item.type === 'emulator' ? '🕹️ Emu' : '🎮 Jogo'}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderFallbackArt(title, iconUrl, accent) {
+      const initial = (title || '?')[0].toUpperCase();
+      return `
+        <div class="stylized-icon-art" style="background: radial-gradient(circle at 50% 25%, ${accent}44 0%, #0f131d 85%)">
+          <div class="icon-halo">
+            ${iconUrl ? `<img src="${iconUrl}" />` : `<span class="fallback-letter">${initial}</span>`}
+          </div>
+          <div class="art-title">${escapeHtml(title)}</div>
+        </div>
+      `;
+    }
+
+    async function launchItem(id) {
+      const item = library.find(x => x.id === id);
+      if (!item) return;
+      showToast(`Iniciando ${item.title}...`, '🚀');
+      try {
+        const res = await fetch('/api/launch', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id })
+        });
+        const data = await res.json();
+        if (data.ok && data.item) {
+          const idx = library.findIndex(x => x.id === id);
+          if (idx !== -1) library[idx] = data.item;
+          updateCounts();
+          renderSpotlight();
+        } else {
+          showToast(data.message || 'Falha ao iniciar', '⚠️');
+        }
+      } catch (e) {
+        showToast('Erro de comunicação com o launcher', '⚠️');
+      }
+    }
+
+    async function openFolder(id) {
+      try {
+        const res = await fetch('/api/open-folder', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id })
+        });
+        const data = await res.json();
+        showToast(data.message, data.ok ? '📂' : '⚠️');
+      } catch (e) {}
+    }
+
+    async function toggleFavorite(id) {
+      try {
+        const res = await fetch('/api/toggle-favorite', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id })
+        });
+        const data = await res.json();
+        if (data.ok) {
+          const idx = library.findIndex(x => x.id === id);
+          if (idx !== -1) library[idx] = data.item;
+          updateCounts();
+          renderSpotlight();
+          renderLibrary();
+        }
+      } catch (e) {}
+    }
+
+    async function createDesktopShortcut() {
+      try {
+        const res = await fetch('/api/create-shortcut', { method: 'POST' });
+        const data = await res.json();
+        showToast(data.message, data.ok ? '📌' : '⚠️');
+      } catch (e) {}
+    }
+
+    function openItemModal(id = null) {
+      const modal = document.getElementById('item-modal');
+      const item = id ? library.find(x => x.id === id) : null;
+      document.getElementById('modal-title').textContent = item ? `Editar: ${item.title}` : 'Adicionar Jogo ou Emulador';
+      document.getElementById('form-id').value = item ? item.id : '';
+      document.getElementById('form-target').value = item ? (item.launch_target || '') : '';
+      document.getElementById('form-title').value = item ? (item.title || '') : '';
+      document.getElementById('form-type').value = item ? (item.type || 'game') : 'game';
+      document.getElementById('form-platform').value = item ? (item.platform || '') : '';
+      document.getElementById('form-badge').value = item ? (item.badge || '') : '';
+      document.getElementById('form-args').value = item ? (item.arguments || '') : '';
+      document.getElementById('form-cover').value = item ? (item.custom_cover || '') : '';
+      document.getElementById('form-featured').checked = item ? Boolean(item.featured) : true;
+      document.getElementById('form-favorite').checked = item ? Boolean(item.favorite) : false;
+      document.getElementById('btn-delete-item').style.display = item ? 'inline-flex' : 'none';
+      modal.classList.add('open');
+    }
+
+    function closeItemModal() {
+      document.getElementById('item-modal').classList.remove('open');
+    }
+
+    async function browseFile(type) {
+      try {
+        const res = await fetch(`/api/pick-file?type=${type}`);
+        const data = await res.json();
+        if (data.ok && data.path) {
+          if (type === 'image') {
+            document.getElementById('form-cover').value = data.path;
+          } else {
+            document.getElementById('form-target').value = data.path;
+            const titleEl = document.getElementById('form-title');
+            if (!titleEl.value) {
+              const base = data.path.split('\\').pop().replace(/\.(exe|lnk|url|bat)$/i, '');
+              titleEl.value = base;
+            }
+          }
+        }
+      } catch (e) {}
+    }
+
+    async function saveModalItem() {
+      const itemData = {
+        id: document.getElementById('form-id').value || null,
+        launch_target: document.getElementById('form-target').value.trim(),
+        title: document.getElementById('form-title').value.trim(),
+        type: document.getElementById('form-type').value,
+        platform: document.getElementById('form-platform').value.trim(),
+        badge: document.getElementById('form-badge').value.trim(),
+        arguments: document.getElementById('form-args').value.trim(),
+        custom_cover_path: document.getElementById('form-cover').value.trim(),
+        featured: document.getElementById('form-featured').checked,
+        favorite: document.getElementById('form-favorite').checked,
+      };
+      if (!itemData.title) {
+        showToast('Informe um nome para o item', '⚠️');
+        return;
+      }
+      const res = await fetch('/api/save-item', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ item: itemData })
+      });
+      const data = await res.json();
+      if (data.ok) {
+        library = data.items;
+        selectedItemId = data.item.id;
+        closeItemModal();
+        updateCounts();
+        renderPinnedSidebar();
+        renderFeaturedDock();
+        renderSpotlight();
+        renderLibrary();
+        showToast('Salvo com sucesso!', '✅');
+      }
+    }
+
+    async function deleteCurrentItem() {
+      const id = document.getElementById('form-id').value;
+      if (!id) return;
+      const res = await fetch('/api/delete-item', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id })
+      });
+      const data = await res.json();
+      if (data.ok) {
+        library = data.items;
+        selectedItemId = library[0] ? library[0].id : null;
+        closeItemModal();
+        updateCounts();
+        renderPinnedSidebar();
+        renderFeaturedDock();
+        renderSpotlight();
+        renderLibrary();
+        showToast('Item removido da biblioteca', '🗑️');
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function escapeAttr(str) {
+      return String(str || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+    }
+
+    window.addEventListener('keydown', e => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        document.getElementById('search-input').focus();
+      } else if (e.key === 'Escape') {
+        closeItemModal();
+      }
+    });
+
+    loadLibrary(false);
+  </script>
+</body>
+</html>
